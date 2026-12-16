@@ -1,0 +1,78 @@
+{{- if not (has .Values.env.runscNetwork (list "sandbox" "host")) }}
+{{- fail "env.runscNetwork must be sandbox or host" }}
+{{- end }}
+{{- if not (kindIs "bool" .Values.env.runscNvproxy) }}
+{{- fail "env.runscNvproxy must be a boolean" }}
+{{- end }}
+{{- if not (kindIs "bool" .Values.env.runscNetRaw) }}
+{{- fail "env.runscNetRaw must be a boolean" }}
+{{- end }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "gvisor.fullname" . }}
+  labels:
+    {{- include "gvisor.labels" . | nindent 4 }}
+spec:
+  {{- with .Values.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app: {{ template "gvisor.name" . }}
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "gvisor.podLabels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      hostPID: true
+      automountServiceAccountToken: false
+      restartPolicy: Always
+      containers:
+        - image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          name: {{ template "gvisor.name" . }}
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: CONTAINERD_BINARY_PATH
+              value: {{ .Values.env.containerdBinaryPath | quote }}
+            - name: CONTAINERD_CONFIG_PATH
+              value: {{ .Values.env.containerdConfigPath | quote }}
+            - name: GVISOR_RELEASE
+              value: {{ .Values.env.gvisorRelease | quote }}
+            - name: RUNSC_NETWORK
+              value: {{ .Values.env.runscNetwork | quote }}
+            - name: RUNSC_NVPROXY
+              value: {{ .Values.env.runscNvproxy | quote }}
+            - name: RUNSC_NET_RAW
+              value: {{ .Values.env.runscNetRaw | quote }}
+          securityContext:
+            privileged: true
+            readOnlyRootFilesystem: true
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: k8s-node
+              mountPath: /k8s-node
+      volumes:
+        - name: k8s-node
+          hostPath:
+            path: /tmp/gvisor
+            type: DirectoryOrCreate
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

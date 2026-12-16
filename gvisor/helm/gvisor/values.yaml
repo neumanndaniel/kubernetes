@@ -1,0 +1,64 @@
+image:
+  repository: docker.io/neumanndaniel/gvisor
+  tag: latest
+  pullPolicy: Always
+
+env:
+  # path where the containerd and runc binary is installed on the node
+  containerdBinaryPath: /usr/bin
+  # path to the containerd config directory on the node (config version 2 or later)
+  # systemd is required. On cgroup v2, systemd < 244 falls back to v1 metrics, which may be rejected.
+  containerdConfigPath: /etc/containerd
+  # gVisor release to install
+  gvisorRelease: "20261207.0"
+  # runsc networking: sandbox (default) or host (e.g. for Istio Ambient Mode).
+  # host uses the kernel network stack in the pod network namespace, reducing isolation.
+  # Applies to all new runsc pods on selected nodes; recreate existing pods after changes.
+  runscNetwork: sandbox
+  # Allow containers to retain NET_RAW for raw sockets (e.g. istio-init).
+  # Workloads still need the NET_RAW capability; this does not change runscNetwork.
+  # Allows packet crafting. Applies to new runsc pods on selected nodes; recreate existing pods.
+  runscNetRaw: false
+  # Enable NVIDIA GPU access via runsc --nvproxy (exposes the host NVIDIA driver).
+  # Requires a supported NVIDIA GPU/driver, Container Toolkit and GPU device plugin.
+  # For direct runsc use, configure containerd CDI and device-plugin cdi-cri injection.
+  # These prerequisites are not installed by this chart. Recreate existing pods after changes.
+  # https://gvisor.dev/docs/user_guide/gpu/
+  runscNvproxy: false
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+# DaemonSet update strategy; empty uses the Kubernetes default (RollingUpdate)
+updateStrategy: {}
+
+# Tolerations applied to the DaemonSet pods
+tolerations: []
+
+# Node selector applied to the DaemonSet pods
+nodeSelector: {}
+
+runtimeClass:
+  # create the gvisor RuntimeClass
+  create: true
+  # name of the RuntimeClass (required)
+  name: "gvisor"
+  # handler passed to the RuntimeClass
+  handler: runsc
+  # scheduling block (nodeSelector/tolerations) for the RuntimeClass;
+  # empty by default
+  scheduling: {}
+  # additional labels for the RuntimeClass; override default labels with matching keys
+  labels: {}
+  # additional annotations for the RuntimeClass
+  annotations: {}
+
+# additional labels for the DaemonSet pods
+podLabels: {}
+# additional annotations for the DaemonSet pods
+podAnnotations: {}

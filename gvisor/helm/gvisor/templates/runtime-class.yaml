@@ -1,0 +1,18 @@
+{{- if .Values.runtimeClass.create }}
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: {{ include "gvisor.runtimeClassName" . }}
+  labels:
+    {{- $labels := include "gvisor.labels" . | fromYaml }}
+    {{- mergeOverwrite $labels (.Values.runtimeClass.labels | default dict) | toYaml | nindent 4 }}
+  {{- with .Values.runtimeClass.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+handler: {{ .Values.runtimeClass.handler }}
+{{- with .Values.runtimeClass.scheduling }}
+scheduling:
+  {{- toYaml . | nindent 2 }}
+{{- end }}
+{{- end }}

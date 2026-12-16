@@ -1,0 +1,9 @@
+apiVersion: v2
+name: gvisor
+version: 0.1.0
+appVersion: "20261207.0"
+kubeVersion: ">=1.35.0-0"
+description: a Helm chart to install the gVisor (runsc) sandboxed runtime via a DaemonSet and register the gvisor RuntimeClass
+maintainers:
+  - name: neumanndaniel
+    url: https://github.com/neumanndaniel

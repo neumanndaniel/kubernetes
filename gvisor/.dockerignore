@@ -1,0 +1,5 @@
+# Only install-gvisor.sh, add-runsc-runtime.sh and run.sh are needed in the image
+*
+!install-gvisor.sh
+!add-runsc-runtime.sh
+!run.sh

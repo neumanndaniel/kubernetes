@@ -1,0 +1,19 @@
+gVisor runtime installed via DaemonSet "{{ include "gvisor.fullname" . }}".
+{{ if eq .Values.env.runscNetwork "host" }}
+runsc host networking is enabled. This reduces network isolation; it does not set Kubernetes hostNetwork.
+{{ end }}
+{{ if .Values.env.runscNvproxy }}
+NVIDIA GPU support (nvproxy) is enabled. The chart does not install GPU prerequisites.
+Use a supported NVIDIA GPU/driver, NVIDIA Container Toolkit, and a GPU device plugin
+with CDI injection configured for containerd (e.g. DEVICE_LIST_STRATEGY=cdi-cri).
+Check driver compatibility with: runsc nvproxy list-supported-drivers
+GPU workloads must request nvidia.com/gpu and use the gVisor RuntimeClass.
+Recreate existing gVisor pods after changing this setting.
+See https://gvisor.dev/docs/user_guide/gpu/
+{{ end }}
+{{ if .Values.runtimeClass.create }}
+RuntimeClass "{{ include "gvisor.runtimeClassName" . }}" registered. Use it in pods with:
+
+    spec:
+      runtimeClassName: {{ include "gvisor.runtimeClassName" . }}
+{{- end }}
